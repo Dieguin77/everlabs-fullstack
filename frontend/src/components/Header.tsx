@@ -17,7 +17,7 @@ const Header: React.FC = () => {
   return (
     <header className="header">
       <div className="header-left">
-        <h1>🚀 Task Manager</h1>
+        <h1> Task Manager</h1>
         <span className="header-subtitle">Kanban Board</span>
       </div>
       
