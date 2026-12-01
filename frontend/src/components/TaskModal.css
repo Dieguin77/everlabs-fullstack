@@ -4,7 +4,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.72);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -13,8 +13,12 @@
 }
 
 .modal-content {
-  background: white;
+  background:
+    var(--grain),
+    linear-gradient(180deg, var(--bg-2) 0%, var(--bg-1) 100%);
+  border: 1px solid var(--line-strong);
   border-radius: 16px;
+  box-shadow: var(--shadow-modal);
   width: 100%;
   max-width: 600px;
   max-height: 90vh;
@@ -25,7 +29,7 @@
 
 .modal-header {
   padding: 20px 24px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--line);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -34,21 +38,21 @@
 .modal-header h2 {
   margin: 0;
   font-size: 20px;
-  color: #1e293b;
+  color: var(--text);
 }
 
 .close-button {
   background: none;
   border: none;
   font-size: 28px;
-  color: #64748b;
+  color: var(--text-dim);
   cursor: pointer;
   padding: 0;
   line-height: 1;
 }
 
 .close-button:hover {
-  color: #1e293b;
+  color: var(--accent);
 }
 
 .modal-body {
@@ -72,14 +76,15 @@
 
 .info-item label {
   font-size: 12px;
-  color: #64748b;
+  color: var(--text-dim);
   font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .info-item span {
   font-size: 14px;
-  color: #1e293b;
+  color: var(--text);
 }
 
 .status-badge {
@@ -90,10 +95,10 @@
   font-weight: 600;
 }
 
-.status-todo { background: #e2e8f0; color: #475569; }
-.status-in_progress { background: #fef3c7; color: #92400e; }
-.status-review { background: #ddd6fe; color: #6b21a8; }
-.status-done { background: #d1fae5; color: #065f46; }
+.status-todo { background: #2a2f37; color: #c3c9d1; }
+.status-in_progress { background: rgba(244, 194, 13, 0.18); color: #f4c20d; }
+.status-review { background: rgba(96, 165, 250, 0.18); color: #93c5fd; }
+.status-done { background: rgba(34, 197, 94, 0.18); color: #86efac; }
 
 .priority-value {
   font-weight: 600;
@@ -106,19 +111,19 @@
 .task-description-section h3 {
   margin: 0 0 12px 0;
   font-size: 16px;
-  color: #1e293b;
+  color: var(--text);
 }
 
 .task-description-section p {
   margin: 0;
-  color: #64748b;
+  color: var(--text-dim);
   line-height: 1.6;
 }
 
 .comments-section h3 {
   margin: 0 0 16px 0;
   font-size: 16px;
-  color: #1e293b;
+  color: var(--text);
 }
 
 .comment-form {
@@ -128,27 +133,42 @@
 .comment-form textarea {
   width: 100%;
   padding: 12px;
-  border: 2px solid #e2e8f0;
+  background: var(--bg-0);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
   font-size: 14px;
+  font-family: inherit;
   resize: vertical;
   box-sizing: border-box;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.comment-form textarea::placeholder {
+  color: var(--text-faint);
 }
 
 .comment-form textarea:focus {
   outline: none;
-  border-color: #667eea;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .comment-form button {
   margin-top: 8px;
-  background: #667eea;
-  color: white;
+  background: var(--accent);
+  color: var(--on-accent);
   border: none;
   padding: 10px 20px;
   border-radius: 6px;
   cursor: pointer;
   font-size: 14px;
+  font-weight: 700;
+  transition: background 0.2s;
+}
+
+.comment-form button:hover:not(:disabled) {
+  background: var(--accent-hover);
 }
 
 .comment-form button:disabled {
@@ -164,14 +184,15 @@
 
 .loading-text,
 .no-comments {
-  color: #64748b;
+  color: var(--text-dim);
   font-size: 14px;
   text-align: center;
   padding: 20px;
 }
 
 .comment-item {
-  background: #f8fafc;
+  background: var(--bg-3);
+  border: 1px solid var(--line);
   padding: 12px;
   border-radius: 8px;
 }
@@ -185,24 +206,24 @@
 
 .comment-author {
   font-weight: 600;
-  color: #1e293b;
+  color: var(--text);
 }
 
 .comment-date {
-  color: #64748b;
+  color: var(--text-dim);
 }
 
 .comment-content {
   margin: 0;
   font-size: 14px;
-  color: #475569;
+  color: var(--text-dim);
   line-height: 1.5;
 }
 
 .delete-comment {
   background: none;
   border: none;
-  color: #ef4444;
+  color: var(--danger-text);
   font-size: 12px;
   cursor: pointer;
   margin-top: 8px;
@@ -215,22 +236,23 @@
 
 .modal-footer {
   padding: 16px 24px;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--line);
   display: flex;
   justify-content: flex-end;
 }
 
 .delete-task-button {
-  background: #fee2e2;
-  color: #dc2626;
-  border: none;
+  background: var(--danger-soft);
+  color: var(--danger-text);
+  border: 1px solid var(--danger-line);
   padding: 10px 20px;
   border-radius: 6px;
   cursor: pointer;
   font-size: 14px;
   font-weight: 600;
+  transition: background 0.2s;
 }
 
 .delete-task-button:hover {
-  background: #fecaca;
+  background: rgba(239, 68, 68, 0.26);
 }
