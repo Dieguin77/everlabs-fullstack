@@ -52,8 +52,11 @@ export function warmUpBackend(): void {
 async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
   const token = localStorage.getItem('token');
   
+  // For uploads the browser sets the multipart Content-Type (with its boundary) itself
+  const isFormData = options.body instanceof FormData;
+
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
+    ...(!isFormData && { 'Content-Type': 'application/json' }),
     ...options.headers,
   };
 
@@ -71,7 +74,7 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
       response = await fetch(`${API_URL}${endpoint}`, {
         method: options.method || 'GET',
         headers,
-        body: options.body ? JSON.stringify(options.body) : undefined,
+        body: isFormData ? (options.body as FormData) : options.body ? JSON.stringify(options.body) : undefined,
         signal: controller.signal,
       });
     } catch {
@@ -212,6 +215,44 @@ export const tagsApi = {
       method: 'POST',
       body: { name },
     }),
+
+  listByTask: (taskId: number) =>
+    request<{ data: Tag[] }>(`/tags/tasks/${taskId}`),
+
+  addToTask: (taskId: number, tagId: number) =>
+    request<{ message: string }>(`/tags/tasks/${taskId}/tags/${tagId}`, { method: 'POST' }),
+
+  removeFromTask: (taskId: number, tagId: number) =>
+    request<{ message: string }>(`/tags/tasks/${taskId}/tags/${tagId}`, { method: 'DELETE' }),
+};
+
+// Files API
+export const filesApi = {
+  listByTask: (taskId: number) =>
+    request<{ data: Attachment[] }>(`/files/tasks/${taskId}`),
+
+  upload: (taskId: number, file: File) => {
+    const body = new FormData();
+    body.append('file', file);
+    return request<{ data: Attachment }>(`/files/tasks/${taskId}`, { method: 'POST', body });
+  },
+
+  // The download route needs the token, so a plain link would not work
+  download: async (id: number): Promise<Blob> => {
+    const response = await fetch(`${API_URL}/files/${id}/download`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+    }).catch(() => null);
+
+    if (!response?.ok) {
+      const data = await response?.json().catch(() => null);
+      throw new ApiError(data?.message || 'Não foi possível baixar o arquivo.', response?.status ?? 0);
+    }
+
+    return response.blob();
+  },
+
+  delete: (id: number) =>
+    request<{ message: string }>(`/files/${id}`, { method: 'DELETE' }),
 };
 
 // Types
@@ -275,3 +316,10 @@ export interface Tag {
   name: string;
 }
 
+export interface Attachment {
+  id: number;
+  name: string;
+  taskId: number;
+  userId: number;
+  createdAt: string;
+}

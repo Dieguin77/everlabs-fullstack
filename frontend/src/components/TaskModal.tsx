@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useSelector } from 'react-redux';
 import { RootState } from '../store/store';
 import { Task, commentsApi, Comment } from '../services/api';
+import TaskTags from './TaskTags';
+import TaskFiles from './TaskFiles';
 import './TaskModal.css';
 
 interface TaskModalProps {
@@ -18,6 +20,7 @@ const TaskModal: React.FC<TaskModalProps> = ({ task, onClose, onDelete }) => {
 
   const canDelete = user?.role === 'ADMIN';
   const canComment = user?.role === 'ADMIN' || task.assigneeId === user?.id;
+  const isAdmin = user?.role === 'ADMIN';
 
   // useCallback keeps the same behavior as before (the effect only re-runs when task.id
   // changes) while declaring the dependency honestly, as react-hooks/exhaustive-deps asks.
@@ -131,6 +134,10 @@ const TaskModal: React.FC<TaskModalProps> = ({ task, onClose, onDelete }) => {
               <p>{task.description}</p>
             </div>
           )}
+
+          <TaskTags taskId={task.id} canEdit={canComment} isAdmin={isAdmin} />
+
+          <TaskFiles taskId={task.id} canUpload={canComment} userId={user?.id} isAdmin={isAdmin} />
 
           <div className="comments-section">
             <h3>💬 Comentários/Ocorrências</h3>
