@@ -79,7 +79,6 @@ export const swaggerSpec = {
         properties: {
           id: { type: 'integer', example: 1 },
           name: { type: 'string', example: 'documento.pdf' },
-          path: { type: 'string', example: '/uploads/123-documento.pdf' },
           taskId: { type: 'integer', example: 1 },
           userId: { type: 'integer', example: 1 },
           createdAt: { type: 'string', format: 'date-time' }
@@ -106,6 +105,9 @@ export const swaggerSpec = {
       post: {
         tags: ['Users'],
         summary: 'Criar novo usuário',
+        description:
+          'Cadastro público de contas USER. Criar uma conta ADMIN exige o token de um administrador ' +
+          'que não seja a conta de demonstração.',
         requestBody: {
           required: true,
           content: {
@@ -125,7 +127,8 @@ export const swaggerSpec = {
         },
         responses: {
           '201': { description: 'Usuário criado com sucesso' },
-          '400': { description: 'Email já cadastrado' }
+          '400': { description: 'Email já cadastrado ou dados inválidos' },
+          '403': { description: 'Sem permissão para criar um administrador' }
         }
       },
       get: {
@@ -176,6 +179,33 @@ export const swaggerSpec = {
         }
       }
     },
+    '/users/password': {
+      put: {
+        tags: ['Users'],
+        summary: 'Alterar a própria senha',
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['currentPassword', 'newPassword'],
+                properties: {
+                  currentPassword: { type: 'string' },
+                  newPassword: { type: 'string', minLength: 6 }
+                }
+              }
+            }
+          }
+        },
+        responses: {
+          '200': { description: 'Senha alterada' },
+          '400': { description: 'Senha atual incorreta ou dados inválidos' },
+          '403': { description: 'A conta de demonstração não pode trocar a senha' }
+        }
+      }
+    },
     '/tasks': {
       get: {
         tags: ['Tasks'],
@@ -197,7 +227,7 @@ export const swaggerSpec = {
             'application/json': {
               schema: {
                 type: 'object',
-                required: ['name', 'priority'],
+                required: ['name'],
                 properties: {
                   name: { type: 'string', example: 'Implementar dashboard' },
                   description: { type: 'string', example: 'Criar dashboard com gráficos' },
@@ -231,8 +261,27 @@ export const swaggerSpec = {
         tags: ['Tasks'],
         summary: 'Atualizar tarefa',
         security: [{ bearerAuth: [] }],
-        description: 'Apenas administradores podem editar todos os campos',
+        description: 'Apenas administradores podem editar. Envie só os campos que mudam.',
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  name: { type: 'string' },
+                  description: { type: 'string' },
+                  startDate: { type: 'string', format: 'date-time' },
+                  endDate: { type: 'string', format: 'date-time' },
+                  priority: { type: 'integer', minimum: 0, maximum: 10 },
+                  status: { type: 'string', enum: ['TODO', 'IN_PROGRESS', 'REVIEW', 'DONE'] },
+                  assigneeId: { type: 'integer' }
+                }
+              }
+            }
+          }
+        },
         responses: {
           '200': { description: 'Tarefa atualizada' },
           '403': { description: 'Não autorizado' },
@@ -285,8 +334,13 @@ export const swaggerSpec = {
         tags: ['Comments'],
         summary: 'Listar comentários de uma tarefa',
         security: [{ bearerAuth: [] }],
+        description: 'Admin lê qualquer tarefa, usuário comum só as atribuídas a ele',
         parameters: [{ name: 'taskId', in: 'path', required: true, schema: { type: 'integer' } }],
-        responses: { '200': { description: 'Lista de comentários' } }
+        responses: {
+          '200': { description: 'Lista de comentários' },
+          '403': { description: 'Não autorizado' },
+          '404': { description: 'Tarefa não encontrada' }
+        }
       },
       post: {
         tags: ['Comments'],
@@ -338,6 +392,7 @@ export const swaggerSpec = {
         tags: ['Files'],
         summary: 'Upload de arquivo',
         security: [{ bearerAuth: [] }],
+        description: 'Imagem, PDF, Word, Excel, TXT ou CSV, até 10 MB',
         parameters: [{ name: 'taskId', in: 'path', required: true, schema: { type: 'integer' } }],
         requestBody: {
           required: true,
@@ -352,7 +407,8 @@ export const swaggerSpec = {
         },
         responses: {
           '201': { description: 'Arquivo enviado' },
-          '400': { description: 'Nenhum arquivo enviado' }
+          '400': { description: 'Nenhum arquivo ou tipo não permitido' },
+          '413': { description: 'Arquivo acima de 10 MB' }
         }
       }
     },

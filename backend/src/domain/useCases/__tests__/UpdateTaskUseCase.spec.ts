@@ -63,7 +63,7 @@ describe('UpdateTaskUseCase', () => {
 
     await expect(
       updateTaskUseCase.execute(1, { status: 'IN_PROGRESS' }, 999, 'USER') // User 999 trying to update
-    ).rejects.toThrow('You can only update your own tasks');
+    ).rejects.toThrow('Você só pode alterar as suas tarefas');
   });
 
   it('should allow user to update only status of their own task', async () => {
@@ -113,7 +113,7 @@ describe('UpdateTaskUseCase', () => {
         2,
         'USER'
       )
-    ).rejects.toThrow('You can only update the status of the task');
+    ).rejects.toThrow('Você só pode alterar o status da tarefa');
   });
 
   it('should throw error when task not found', async () => {
@@ -121,7 +121,7 @@ describe('UpdateTaskUseCase', () => {
 
     await expect(
       updateTaskUseCase.execute(999, { status: 'DONE' }, 1, 'ADMIN')
-    ).rejects.toThrow('Task not found');
+    ).rejects.toThrow('Tarefa não encontrada');
   });
 
   it('should validate priority range on update', async () => {
@@ -138,6 +138,6 @@ describe('UpdateTaskUseCase', () => {
 
     await expect(
       updateTaskUseCase.execute(1, { priority: 15 }, 1, 'ADMIN')
-    ).rejects.toThrow('Priority must be between 0 and 10');
+    ).rejects.toThrow('A prioridade deve ficar entre 0 e 10');
   });
 });

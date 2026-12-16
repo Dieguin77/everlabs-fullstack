@@ -1,4 +1,5 @@
 import { ICommentsRepository } from '@/domain/repositories/ICommentsRepository.js';
+import { AppError } from '@/shared/errors/AppError.js';
 import { inject, injectable } from 'tsyringe';
 
 @injectable()
@@ -12,7 +13,7 @@ export class DeleteCommentUseCase {
     const comment = await this.commentsRepository.findById(commentId);
 
     if (!comment) {
-      throw new Error('Comment not found');
+      throw new AppError('Comentário não encontrado', 404);
     }
 
     await this.commentsRepository.delete(commentId);

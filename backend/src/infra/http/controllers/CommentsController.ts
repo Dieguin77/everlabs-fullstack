@@ -4,6 +4,7 @@ import { CreateCommentUseCase } from '@/domain/useCases/CreateCommentUseCase.js'
 import { ListCommentsByTaskUseCase } from '@/domain/useCases/ListCommentsByTaskUseCase.js';
 import { DeleteCommentUseCase } from '@/domain/useCases/DeleteCommentUseCase.js';
 import type { ICommentsRepository } from '@/domain/repositories/ICommentsRepository.js';
+import { AppError } from '@/shared/errors/AppError.js';
 
 export class CommentsController {
   async create(request: Request, response: Response): Promise<Response> {
@@ -11,21 +12,18 @@ export class CommentsController {
     const { content } = request.body;
     const { id: userId, role } = request.user;
 
-    // Se usuário não for admin, validar que é assignee da task — para performance, deixo validação no use case se necessário
     const createComment = container.resolve(CreateCommentUseCase);
-
-  // Create expects userId as part of DTO and userRole as second argument
-  await createComment.execute({ content, taskId: Number(taskId), userId }, role);
+    await createComment.execute({ content, taskId: Number(taskId), userId }, role);
 
     return response.status(201).json({ status: 'success' });
   }
 
   async listByTask(request: Request, response: Response): Promise<Response> {
     const { taskId } = request.params;
+    const { id: userId, role } = request.user;
 
     const listComments = container.resolve(ListCommentsByTaskUseCase);
-
-    const comments = await listComments.execute(Number(taskId));
+    const comments = await listComments.execute(Number(taskId), userId, role);
 
     return response.json({ status: 'success', data: comments });
   }
@@ -34,21 +32,21 @@ export class CommentsController {
     const { id } = request.params;
     const { id: userId, role } = request.user;
 
-  const commentsRepo = container.resolve<ICommentsRepository>('CommentsRepository');
-  const comment = await commentsRepo.findById(Number(id));
+    const commentsRepo = container.resolve<ICommentsRepository>('CommentsRepository');
+    const comment = await commentsRepo.findById(Number(id));
 
     if (!comment) {
-      return response.status(404).json({ status: 'error', message: 'Comment not found' });
+      throw new AppError('Comentário não encontrado', 404);
     }
 
     // Apenas autor do comentário ou admin pode deletar
     if (comment.userId !== userId && role !== 'ADMIN') {
-      return response.status(403).json({ status: 'error', message: 'Not allowed' });
+      throw new AppError('Você só pode excluir os seus comentários', 403);
     }
 
     const deleteComment = container.resolve(DeleteCommentUseCase);
     await deleteComment.execute(Number(id));
 
-    return response.json({ status: 'success', message: 'Deleted' });
+    return response.json({ status: 'success', message: 'Comentário excluído' });
   }
 }

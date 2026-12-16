@@ -107,7 +107,7 @@ describe('CreateCommentUseCase', () => {
         { content: 'Unauthorized comment', taskId: 1, userId: 999 }, // User 999
         'USER'
       )
-    ).rejects.toThrow('Not allowed to comment on this task');
+    ).rejects.toThrow('Você não pode comentar nesta tarefa');
   });
 
   it('should throw error when task not found', async () => {
@@ -118,6 +118,6 @@ describe('CreateCommentUseCase', () => {
         { content: 'Comment', taskId: 999, userId: 1 },
         'ADMIN'
       )
-    ).rejects.toThrow('Task not found');
+    ).rejects.toThrow('Tarefa não encontrada');
   });
 });

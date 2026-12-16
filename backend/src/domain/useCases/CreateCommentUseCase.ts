@@ -1,5 +1,6 @@
 import { ICommentsRepository, ICreateCommentDTO } from '@/domain/repositories/ICommentsRepository.js';
 import { ITasksRepository } from '@/domain/repositories/ITasksRepository.js';
+import { AppError } from '@/shared/errors/AppError.js';
 import { inject, injectable } from 'tsyringe';
 
 @injectable()
@@ -22,14 +23,14 @@ export class CreateCommentUseCase {
     const task = await this.tasksRepository.findById(data.taskId);
 
     if (!task) {
-      throw new Error('Task not found');
+      throw new AppError('Tarefa não encontrada', 404);
     }
 
     // Permissão: admin pode comentar em qualquer tarefa; user apenas na sua (assignee)
     if (userRole !== 'ADMIN') {
       // Se tarefa não estiver atribuída ao usuário que comenta, negar
       if (!task.assigneeId || task.assigneeId !== data.userId) {
-        throw new Error('Not allowed to comment on this task');
+        throw new AppError('Você não pode comentar nesta tarefa', 403);
       }
     }
 

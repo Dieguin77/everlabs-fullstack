@@ -1,15 +1,17 @@
 import { Router } from 'express';
 import { UsersController } from '../controllers/UsersController.js';
-import { ensureAuthenticated } from '../middlewares/ensureAuthenticated.js';
+import { ensureAuthenticated, optionalAuthentication } from '../middlewares/ensureAuthenticated.js';
 import { ensureAdmin } from '../middlewares/ensureAdmin.js';
+import { validate } from '../../../shared/middlewares/validate.js';
+import { changePasswordSchema } from '../schemas/users.schemas.js';
 
 const usersRouter = Router();
 const usersController = new UsersController();
 
 // @route   POST /api/users
 // @desc    Create a new user
-// @access  Public (for initial admin setup) or Admin only
-usersRouter.post('/', usersController.create);
+// @access  Public for USER accounts; ADMIN accounts require a logged-in administrator
+usersRouter.post('/', optionalAuthentication, usersController.create);
 
 // @route   POST /api/users/authenticate
 // @desc    Authenticate user and get token
@@ -28,7 +30,7 @@ usersRouter.get('/', ensureAuthenticated, ensureAdmin, usersController.listAll);
 
 // @route   PUT /api/users/password
 // @desc    Change user password
-// @access  Private
-usersRouter.put('/password', ensureAuthenticated, usersController.changePassword);
+// @access  Private (blocked for the public demo account)
+usersRouter.put('/password', ensureAuthenticated, validate(changePasswordSchema), usersController.changePassword);
 
 export { usersRouter };

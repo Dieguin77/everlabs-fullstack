@@ -14,7 +14,7 @@ export class TagsController {
     if (existingTag) {
       return response.status(400).json({
         status: 'error',
-        message: 'Tag with this name already exists'
+        message: 'Já existe uma etiqueta com este nome'
       });
     }
 
@@ -45,7 +45,7 @@ export class TagsController {
     if (!tag) {
       return response.status(404).json({
         status: 'error',
-        message: 'Tag not found'
+        message: 'Etiqueta não encontrada'
       });
     }
 
@@ -53,7 +53,7 @@ export class TagsController {
 
     return response.json({
       status: 'success',
-      message: 'Tag deleted successfully'
+      message: 'Etiqueta excluída'
     });
   }
 
@@ -68,7 +68,7 @@ export class TagsController {
     if (!task) {
       return response.status(404).json({
         status: 'error',
-        message: 'Task not found'
+        message: 'Tarefa não encontrada'
       });
     }
 
@@ -76,7 +76,7 @@ export class TagsController {
     if (role !== 'ADMIN' && task.assigneeId !== userId) {
       return response.status(403).json({
         status: 'error',
-        message: 'You can only add tags to your assigned tasks'
+        message: 'Você só pode etiquetar as suas tarefas'
       });
     }
 
@@ -84,7 +84,7 @@ export class TagsController {
     if (!tag) {
       return response.status(404).json({
         status: 'error',
-        message: 'Tag not found'
+        message: 'Etiqueta não encontrada'
       });
     }
 
@@ -93,13 +93,13 @@ export class TagsController {
     } catch (error) {
       return response.status(400).json({
         status: 'error',
-        message: 'Tag already added to this task'
+        message: 'A tarefa já tem esta etiqueta'
       });
     }
 
     return response.status(201).json({
       status: 'success',
-      message: 'Tag added to task'
+      message: 'Etiqueta adicionada'
     });
   }
 
@@ -114,7 +114,7 @@ export class TagsController {
     if (!task) {
       return response.status(404).json({
         status: 'error',
-        message: 'Task not found'
+        message: 'Tarefa não encontrada'
       });
     }
 
@@ -122,7 +122,7 @@ export class TagsController {
     if (role !== 'ADMIN' && task.assigneeId !== userId) {
       return response.status(403).json({
         status: 'error',
-        message: 'You can only remove tags from your assigned tasks'
+        message: 'Você só pode alterar etiquetas das suas tarefas'
       });
     }
 
@@ -131,13 +131,13 @@ export class TagsController {
     } catch (error) {
       return response.status(404).json({
         status: 'error',
-        message: 'Tag not found on this task'
+        message: 'A tarefa não tem esta etiqueta'
       });
     }
 
     return response.json({
       status: 'success',
-      message: 'Tag removed from task'
+      message: 'Etiqueta removida'
     });
   }
 
@@ -152,7 +152,7 @@ export class TagsController {
     if (!task) {
       return response.status(404).json({
         status: 'error',
-        message: 'Task not found'
+        message: 'Tarefa não encontrada'
       });
     }
 
@@ -160,7 +160,7 @@ export class TagsController {
     if (role !== 'ADMIN' && task.assigneeId !== userId) {
       return response.status(403).json({
         status: 'error',
-        message: 'You can only view tags from your assigned tasks'
+        message: 'Você só pode ver etiquetas das suas tarefas'
       });
     }
 

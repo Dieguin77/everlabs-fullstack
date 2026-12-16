@@ -1,18 +1,17 @@
 import type { Request, Response, NextFunction } from 'express';
-import { ZodObject } from 'zod';
-import { AnyZodObject } from 'zod/v3';
+import type { ZodType } from 'zod';
 
-export const validate = (schema: AnyZodObject, property: 'body' | 'params' | 'query' = 'body') => {
+export const validate = (schema: ZodType, property: 'body' | 'params' = 'body') => {
   return (req: Request, res: Response, next: NextFunction) => {
-    const result = schema.safeParse(req[property]);
+    const result = schema.safeParse(req[property] ?? {});
 
     if (!result.success) {
-      return res.status(400).json({ status: 'error', errors: result.error.format() });
+      return res.status(400).json({ status: 'error', message: 'Dados inválidos.', errors: result.error.format() });
     }
 
     // replace with parsed/coerced values
-    // @ts-ignore
-    req[property] = result.data;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    req[property] = result.data as any;
     return next();
   };
 };
