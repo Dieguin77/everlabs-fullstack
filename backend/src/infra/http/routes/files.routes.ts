@@ -1,17 +1,19 @@
 import { Router } from 'express';
 import multer from 'multer';
-import path from 'path';
 import { FilesController } from '../controllers/FilesController.js';
 import { ensureAuthenticated } from '../middlewares/ensureAuthenticated.js';
+import { validate } from '../../../shared/middlewares/validate.js';
+import { AppError } from '../../../shared/errors/AppError.js';
+import { idParamSchema, taskIdParamSchema } from '../schemas/common.schemas.js';
+import { ALLOWED_UPLOADS, UPLOADS_DIR, storedFileName } from '../uploads.js';
 
 // Configure multer for file uploads
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, path.resolve(process.cwd(), 'uploads'));
+    cb(null, UPLOADS_DIR);
   },
   filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, uniqueSuffix + '-' + file.originalname);
+    cb(null, storedFileName(file.mimetype));
   }
 });
 
@@ -21,24 +23,10 @@ const upload = multer({
     fileSize: 10 * 1024 * 1024 // 10MB limit
   },
   fileFilter: (req, file, cb) => {
-    // Allow common file types
-    const allowedTypes = [
-      'image/jpeg',
-      'image/png',
-      'image/gif',
-      'application/pdf',
-      'application/msword',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'application/vnd.ms-excel',
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'text/plain',
-      'text/csv'
-    ];
-
-    if (allowedTypes.includes(file.mimetype)) {
+    if (file.mimetype in ALLOWED_UPLOADS) {
       cb(null, true);
     } else {
-      cb(new Error('Invalid file type'));
+      cb(new AppError('Tipo de arquivo não permitido. Envie imagem, PDF, Word, Excel, TXT ou CSV.'));
     }
   }
 });
@@ -52,21 +40,21 @@ filesRouter.use(ensureAuthenticated);
 // @route   POST /api/files/tasks/:taskId
 // @desc    Upload a file to a task
 // @access  Private (Admin or Task Assignee)
-filesRouter.post('/tasks/:taskId', upload.single('file'), filesController.upload);
+filesRouter.post('/tasks/:taskId', validate(taskIdParamSchema, 'params'), upload.single('file'), filesController.upload);
 
 // @route   GET /api/files/tasks/:taskId
 // @desc    List all files for a task
 // @access  Private (Admin or Task Assignee)
-filesRouter.get('/tasks/:taskId', filesController.listByTask);
+filesRouter.get('/tasks/:taskId', validate(taskIdParamSchema, 'params'), filesController.listByTask);
 
 // @route   GET /api/files/:id/download
-// @desc    Download a file
+// @desc    Download a file (the only way to read an attachment: uploads/ is not public)
 // @access  Private (Admin or Task Assignee)
-filesRouter.get('/:id/download', filesController.download);
+filesRouter.get('/:id/download', validate(idParamSchema, 'params'), filesController.download);
 
 // @route   DELETE /api/files/:id
 // @desc    Delete a file
 // @access  Private (Admin or File Uploader)
-filesRouter.delete('/:id', filesController.delete);
+filesRouter.delete('/:id', validate(idParamSchema, 'params'), filesController.delete);
 
 export { filesRouter };

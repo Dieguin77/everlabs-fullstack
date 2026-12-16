@@ -1,22 +1,31 @@
 import { createSlice, createAsyncThunk, createAction } from '@reduxjs/toolkit';
-import { authApi, User } from '../../services/api';
+import { ApiError, authApi, User } from '../../services/api';
+
+const SESSION_EXPIRED = 'Sua sessão expirou. Entre de novo.';
 
 interface AuthState {
   user: User | null;
   token: string | null;
+  /** True while a login is being sent. */
   isLoading: boolean;
+  /** True while a saved token is being checked, right after the page loads. */
+  isCheckingSession: boolean;
   error: string | null;
   isAuthenticated: boolean;
-  /** True while the (free-tier) backend seems to be waking up and login is being retried. */
+  /** True while the (free-tier) backend seems to be waking up and the request is being retried. */
   isWakingServer: boolean;
 }
 
+const savedToken = localStorage.getItem('token');
+
+// A saved token alone does not sign anyone in: the profile is loaded first (see App.tsx).
 const initialState: AuthState = {
   user: null,
-  token: localStorage.getItem('token'),
+  token: savedToken,
   isLoading: false,
+  isCheckingSession: !!savedToken,
   error: null,
-  isAuthenticated: !!localStorage.getItem('token'),
+  isAuthenticated: false,
   isWakingServer: false,
 };
 
@@ -37,28 +46,43 @@ export const login = createAsyncThunk(
   }
 );
 
-export const getProfile = createAsyncThunk(
+export const getProfile = createAsyncThunk<User, void, { rejectValue: { message: string; expired: boolean } }>(
   'auth/getProfile',
-  async (_, { rejectWithValue }) => {
+  async (_, { rejectWithValue, dispatch }) => {
     try {
-      const response = await authApi.getProfile();
+      const response = await authApi.getProfile({
+        onWaking: () => dispatch(wakingServerDetected()),
+      });
       return response.data;
     } catch (error) {
-      localStorage.removeItem('token');
-      return rejectWithValue((error as Error).message);
+      // Only a real "this session is not valid" discards the token. A server that is down
+      // or waking up must not sign anyone out.
+      const expired = error instanceof ApiError && [401, 403, 404].includes(error.status);
+      if (expired) localStorage.removeItem('token');
+      return rejectWithValue({ message: expired ? SESSION_EXPIRED : (error as Error).message, expired });
     }
   }
 );
+
+const signOut = (state: AuthState) => {
+  state.user = null;
+  state.token = null;
+  state.isAuthenticated = false;
+  state.isCheckingSession = false;
+  localStorage.removeItem('token');
+};
 
 export const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
     logout: (state) => {
-      state.user = null;
-      state.token = null;
-      state.isAuthenticated = false;
-      localStorage.removeItem('token');
+      signOut(state);
+      state.error = null;
+    },
+    sessionExpired: (state) => {
+      signOut(state);
+      state.error = SESSION_EXPIRED;
     },
     clearError: (state) => {
       state.error = null;
@@ -89,21 +113,24 @@ export const authSlice = createSlice({
       })
       // Get Profile
       .addCase(getProfile.pending, (state) => {
-        state.isLoading = true;
+        state.isCheckingSession = true;
+        state.isWakingServer = false;
       })
       .addCase(getProfile.fulfilled, (state, action) => {
-        state.isLoading = false;
+        state.isCheckingSession = false;
+        state.isWakingServer = false;
         state.user = action.payload;
         state.isAuthenticated = true;
       })
       .addCase(getProfile.rejected, (state, action) => {
-        state.isLoading = false;
+        state.isCheckingSession = false;
+        state.isWakingServer = false;
         state.isAuthenticated = false;
-        state.token = null;
-        state.error = action.payload as string;
+        if (action.payload?.expired) state.token = null;
+        state.error = action.payload?.message ?? null;
       });
   },
 });
 
-export const { logout, clearError } = authSlice.actions;
+export const { logout, sessionExpired, clearError } = authSlice.actions;
 export default authSlice.reducer;

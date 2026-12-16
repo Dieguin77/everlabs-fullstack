@@ -9,7 +9,9 @@ import './App.css';
 
 function App() {
   const dispatch = useDispatch<AppDispatch>();
-  const { isAuthenticated, isLoading, token } = useSelector((state: RootState) => state.auth);
+  const { isAuthenticated, isCheckingSession, isWakingServer, token } = useSelector(
+    (state: RootState) => state.auth
+  );
 
   useEffect(() => {
     // If we have a token, try to get the user profile
@@ -18,11 +20,15 @@ function App() {
     }
   }, [dispatch, token, isAuthenticated]);
 
-  if (isLoading) {
+  // Only while a saved session is checked: the login screen stays mounted during a login,
+  // so that its "server waking up" notice and the typed e-mail are not lost.
+  if (isCheckingSession) {
     return (
       <div className="loading-screen">
         <div className="loading-spinner"></div>
-        <p>Carregando...</p>
+        <p role="status">
+          {isWakingServer ? 'O servidor gratuito está acordando; pode levar até 1 minuto...' : 'Carregando...'}
+        </p>
       </div>
     );
   }

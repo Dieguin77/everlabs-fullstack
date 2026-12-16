@@ -1,5 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 
+import { AppError } from '../../../shared/errors/AppError.js';
+
 export function ensureAdmin(
   request: Request,
   response: Response,
@@ -8,11 +10,11 @@ export function ensureAdmin(
   const { user } = request;
 
   if (!user) {
-    throw new Error('User not authenticated');
+    throw new AppError('Faça login para continuar.', 401);
   }
 
   if (user.role !== 'ADMIN') {
-    throw new Error('User is not an administrator');
+    throw new AppError('Apenas administradores podem fazer isso.', 403);
   }
 
   return next();

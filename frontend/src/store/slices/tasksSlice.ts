@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { tasksApi, Task, TaskStatus, CreateTaskDTO } from '../../services/api';
+import { logout, sessionExpired } from './authSlice';
 
 interface TasksState {
   tasks: Task[];
@@ -104,13 +105,17 @@ export const tasksSlice = createSlice({
       .addCase(updateTaskStatus.fulfilled, (state, action) => {
         const index = state.tasks.findIndex(t => t.id === action.payload.id);
         if (index !== -1) {
-          state.tasks[index] = action.payload;
+          // The answer has no _count: merge, so the card keeps its counters
+          state.tasks[index] = { ...state.tasks[index], ...action.payload };
         }
       })
       // Delete Task
       .addCase(deleteTask.fulfilled, (state, action) => {
         state.tasks = state.tasks.filter(t => t.id !== action.payload);
-      });
+      })
+      // Whoever signs in next must not see the previous person's board
+      .addCase(logout, () => initialState)
+      .addCase(sessionExpired, () => initialState);
   },
 });
 

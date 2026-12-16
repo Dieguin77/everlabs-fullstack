@@ -145,7 +145,11 @@ const KanbanBoard: React.FC = () => {
       {selectedTask && (
         <TaskModal 
           task={selectedTask} 
-          onClose={() => setSelectedTask(null)}
+          onClose={() => {
+            setSelectedTask(null);
+            // Comments, attachments and tags changed in the modal show up in the card counters
+            dispatch(fetchTasks());
+          }}
           onDelete={handleDeleteTask}
         />
       )}

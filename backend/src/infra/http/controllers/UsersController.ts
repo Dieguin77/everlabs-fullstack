@@ -15,12 +15,10 @@ export class UsersController {
 
     const createUserUseCase = container.resolve(CreateUserUseCase);
 
-    const user = await createUserUseCase.execute({
-      name,
-      email,
-      password,
-      role,
-    });
+    const user = await createUserUseCase.execute(
+      { name, email, password, role },
+      request.user?.id
+    );
 
     return response.status(201).json({
       status: 'success',
@@ -65,7 +63,7 @@ export class UsersController {
     if (!user) {
       return response.status(404).json({
         status: 'error',
-        message: 'User not found'
+        message: 'Usuário não encontrado'
       });
     }
 
@@ -104,13 +102,6 @@ export class UsersController {
   public async changePassword(request: Request, response: Response): Promise<Response> {
     const { id } = request.user;
     const { currentPassword, newPassword } = request.body;
-
-    if (!currentPassword || !newPassword) {
-      return response.status(400).json({
-        status: 'error',
-        message: 'Senha atual e nova senha são obrigatórias'
-      });
-    }
 
     const changePasswordUseCase = container.resolve(ChangePasswordUseCase);
 

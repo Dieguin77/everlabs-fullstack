@@ -46,7 +46,7 @@ O `check:demo` termina com código 0 se tudo funciona e 1 se algo falha, e diz q
 
 ## Sobre o projeto
 
-Aplicação fullstack de gerenciamento de tarefas no estilo Kanban/SCRUM. O projeto foi construído com foco em boas práticas de engenharia: **Clean Architecture**, **SOLID**, **injeção de dependências** e **testes unitários** — tanto no backend quanto no frontend.
+Aplicação fullstack de gerenciamento de tarefas no estilo Kanban/SCRUM. O projeto foi construído com foco em boas práticas de engenharia: **Clean Architecture**, **SOLID**, **injeção de dependências** e **testes unitários** no backend.
 
 O backend expõe uma API RESTful documentada com Swagger, e o frontend consome essa API com gerenciamento de estado via Redux Toolkit. Todo o ambiente roda com um único comando via Docker Compose.
 
@@ -58,12 +58,13 @@ O backend expõe uma API RESTful documentada com Swagger, e o frontend consome e
 - Login e logout com **JWT**
 - Dois perfis de acesso: **Admin** e **User**
 - Middleware de autorização baseado em roles
+- O cadastro público só cria contas **User**; a conta de demonstração não troca a própria senha nem cria administradores
 
 ### Gestão de Tarefas (Admin)
-- CRUD completo de tarefas
+- Criar, listar e excluir tarefas pela interface (a edição de todos os campos está na API)
 - Atribuição de responsáveis, prioridade (0–10) e datas
 - Sistema de **tags/etiquetas**
-- Upload de **arquivos anexos**
+- **Arquivos anexos** (imagem, PDF, Word, Excel, TXT ou CSV, até 10 MB), baixados só com login
 
 ### Quadro Kanban (User)
 - Drag-and-drop nativo (sem dependência externa) entre colunas
@@ -78,6 +79,8 @@ O backend expõe uma API RESTful documentada com Swagger, e o frontend consome e
 | Atualizar status | ✅ | ✅ (próprias) |
 | Adicionar comentários | ✅ | ✅ (próprias) |
 | Upload de arquivos | ✅ | ✅ (próprias) |
+| Etiquetar tarefas | ✅ | ✅ (próprias) |
+| Criar etiquetas | ✅ | ❌ |
 
 ---
 
@@ -103,7 +106,7 @@ O backend expõe uma API RESTful documentada com Swagger, e o frontend consome e
 | TypeScript | Tipagem de componentes, hooks e store |
 | Redux Toolkit | Gerenciamento de estado global |
 | Vite | Build tool e dev server |
-| CSS Modules | Estilização com escopo local |
+| CSS puro | Um arquivo por componente, com o tema em variáveis CSS |
 
 ### DevOps
 | Tecnologia | Uso |
@@ -235,12 +238,14 @@ npm run build   # checagem de tipos (tsc) e build de produção
 ```env
 DATABASE_URL="postgresql://postgres:postgres@localhost:5432/everlabs?schema=public"
 DIRECT_URL="postgresql://postgres:postgres@localhost:5432/everlabs?schema=public"
-JWT_SECRET="sua-chave-secreta"
+JWT_SECRET="sua-chave-secreta"   # obrigatória em produção: um valor longo e aleatório
 JWT_EXPIRES_IN="7d"
 PORT=3333
 ```
 
 Em produção (Supabase), `DATABASE_URL` usa o pooler na porta 6543 e `DIRECT_URL` o pooler em modo sessão na porta 5432 (as migrations usam esta). Se a URL não trouxer `connect_timeout`, `pool_timeout` ou `connection_limit`, o backend aplica valores que fazem falhar rápido (8 s, 8 s e 5 conexões) e liga `pgbouncer=true` na porta 6543. Valores presentes na URL sempre prevalecem.
+
+Sem `JWT_SECRET`, a API sorteia um segredo ao iniciar: ninguém consegue forjar um login, mas todos precisam entrar de novo a cada reinício. `DEMO_ACCOUNT_EMAIL` (padrão `admin@demo.com`) define a conta protegida; deixe vazia para desligar a proteção.
 
 **Frontend** (`frontend/.env`):
 ```env
@@ -276,18 +281,7 @@ cd backend
 npx prisma db seed
 ```
 
-Ou criar um usuário próprio via API:
-
-```bash
-curl -X POST http://localhost:3333/api/users \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "Admin",
-    "email": "admin@exemplo.com",
-    "password": "123456",
-    "role": "ADMIN"
-  }'
-```
+A API não cria administradores sem login. Um administrador que não seja a conta de demonstração pode criar outro em `POST /api/users` com `"role": "ADMIN"`; o primeiro deles se cria direto no banco (por exemplo com `npx prisma studio`, mudando o `role` de um usuário).
 
 ---
 
@@ -297,7 +291,7 @@ curl -X POST http://localhost:3333/api/users \
 
 **TSyringe (IoC Container)** — A inversão de controle permite injetar implementações concretas nos casos de uso sem acoplamento. Trocar a implementação de um repositório ou provider não exige alterar nenhuma regra de negócio.
 
-**Redux Toolkit** — Escolhido pela previsibilidade e ferramentas de debug (Redux DevTools). Para o volume de estado desse projeto, o RTK Query simplificou o cache das requisições.
+**Redux Toolkit** — Escolhido pela previsibilidade e ferramentas de debug (Redux DevTools). Autenticação e tarefas ficam no store, com thunks; comentários, anexos e etiquetas são buscados pelo próprio componente.
 
 **Drag-and-drop nativo** — Implementado com a API HTML5 Drag and Drop, sem bibliotecas externas. Reduz bundle size e dá controle total sobre o comportamento.
 

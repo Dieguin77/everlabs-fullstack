@@ -3,7 +3,6 @@ import 'dotenv/config';
 
 import express from 'express';
 import cors from 'cors';
-import path from 'path';
 import fs from 'fs';
 import swaggerUi from 'swagger-ui-express';
 
@@ -14,14 +13,18 @@ import { swaggerSpec } from './swagger.js';
 import { prisma } from './infra/database/prisma.js';
 import { checkDatabase } from './infra/database/checkDatabase.js';
 import { createHealthRouter } from './infra/http/routes/health.routes.js';
+import { UPLOADS_DIR } from './infra/http/uploads.js';
+import { getJwtSecret } from './shared/jwtSecret.js';
 
 const app = express();
 
-// Create uploads directory if it doesn't exist
-const uploadsDir = path.resolve(process.cwd(), 'uploads');
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
+// Attachments are only served through the authenticated download route, never statically
+if (!fs.existsSync(UPLOADS_DIR)) {
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 }
+
+// Warns at boot when JWT_SECRET is missing
+getJwtSecret();
 
 // Middlewares
 app.use(cors());
@@ -30,14 +33,14 @@ app.use(express.json());
 // Health checks: /health never touches the database; /health/db probes it with a short timeout
 app.use('/health', createHealthRouter({ ping: () => prisma.$queryRaw`SELECT 1` }));
 
-// Serve uploaded files statically
-app.use('/uploads', express.static(uploadsDir));
-
 // Swagger Documentation
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // API Routes
 app.use('/api', router);
+app.use('/api', (_request, response) => {
+  response.status(404).json({ status: 'error', message: 'Rota não encontrada.' });
+});
 
 // Error Handler Middleware
 // This must be the last middleware to be used

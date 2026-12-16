@@ -1,10 +1,32 @@
 import type { Request, Response } from 'express';
 import { container } from 'tsyringe';
-import { prisma } from '@/infra/database/prisma.js';
 import { IFilesRepository } from '@/domain/repositories/IFilesRepository.js';
 import { ITasksRepository } from '@/domain/repositories/ITasksRepository.js';
-import path from 'path';
+import type { IFile } from '@/domain/entities/interfaces.js';
+import { AppError } from '@/shared/errors/AppError.js';
+import { downloadName } from '../uploads.js';
 import fs from 'fs';
+
+/** What the API shows about a file. The path on the server stays on the server. */
+function toPublicFile({ id, name, taskId, userId, createdAt }: IFile) {
+  return { id, name, taskId, userId, createdAt };
+}
+
+async function findAccessibleTask(taskId: number, userId: number, role: string) {
+  const tasksRepository = container.resolve<ITasksRepository>('TasksRepository');
+  const task = await tasksRepository.findById(taskId);
+
+  if (!task) {
+    throw new AppError('Tarefa não encontrada', 404);
+  }
+
+  // Admin can reach any task, user only their assigned tasks
+  if (role !== 'ADMIN' && task.assigneeId !== userId) {
+    throw new AppError('Você só pode acessar arquivos das suas tarefas', 403);
+  }
+
+  return task;
+}
 
 export class FilesController {
   async upload(request: Request, response: Response): Promise<Response> {
@@ -12,37 +34,21 @@ export class FilesController {
     const { id: userId, role } = request.user;
 
     if (!request.file) {
-      return response.status(400).json({
-        status: 'error',
-        message: 'No file uploaded'
-      });
+      throw new AppError('Nenhum arquivo enviado');
     }
 
-    const tasksRepository = container.resolve<ITasksRepository>('TasksRepository');
-    const task = await tasksRepository.findById(Number(taskId));
-
-    if (!task) {
-      // Remove uploaded file if task not found
+    try {
+      await findAccessibleTask(Number(taskId), userId, role);
+    } catch (error) {
+      // Multer already wrote the file: do not keep what was not accepted
       fs.unlinkSync(request.file.path);
-      return response.status(404).json({
-        status: 'error',
-        message: 'Task not found'
-      });
-    }
-
-    // Check permission: admin can upload to any task, user only to their assigned tasks
-    if (role !== 'ADMIN' && task.assigneeId !== userId) {
-      fs.unlinkSync(request.file.path);
-      return response.status(403).json({
-        status: 'error',
-        message: 'You can only upload files to your assigned tasks'
-      });
+      throw error;
     }
 
     const filesRepository = container.resolve<IFilesRepository>('FilesRepository');
-    
+
     const file = await filesRepository.create({
-      fileName: request.file.originalname,
+      fileName: downloadName(request.file.originalname, request.file.mimetype),
       filePath: request.file.path,
       taskId: Number(taskId),
       uploaderId: userId
@@ -50,7 +56,7 @@ export class FilesController {
 
     return response.status(201).json({
       status: 'success',
-      data: file
+      data: toPublicFile(file)
     });
   }
 
@@ -58,30 +64,14 @@ export class FilesController {
     const { taskId } = request.params;
     const { id: userId, role } = request.user;
 
-    const tasksRepository = container.resolve<ITasksRepository>('TasksRepository');
-    const task = await tasksRepository.findById(Number(taskId));
-
-    if (!task) {
-      return response.status(404).json({
-        status: 'error',
-        message: 'Task not found'
-      });
-    }
-
-    // Check permission
-    if (role !== 'ADMIN' && task.assigneeId !== userId) {
-      return response.status(403).json({
-        status: 'error',
-        message: 'You can only view files from your assigned tasks'
-      });
-    }
+    await findAccessibleTask(Number(taskId), userId, role);
 
     const filesRepository = container.resolve<IFilesRepository>('FilesRepository');
     const files = await filesRepository.listByTask(Number(taskId));
 
     return response.json({
       status: 'success',
-      data: files
+      data: files.map(toPublicFile)
     });
   }
 
@@ -93,18 +83,12 @@ export class FilesController {
     const file = await filesRepository.findById(Number(id));
 
     if (!file) {
-      return response.status(404).json({
-        status: 'error',
-        message: 'File not found'
-      });
+      throw new AppError('Arquivo não encontrado', 404);
     }
 
     // Only admin or file uploader can delete
     if (role !== 'ADMIN' && file.userId !== userId) {
-      return response.status(403).json({
-        status: 'error',
-        message: 'You can only delete your own files'
-      });
+      throw new AppError('Você só pode excluir os seus arquivos', 403);
     }
 
     // Delete physical file
@@ -120,11 +104,11 @@ export class FilesController {
 
     return response.json({
       status: 'success',
-      message: 'File deleted successfully'
+      message: 'Arquivo excluído'
     });
   }
 
-  async download(request: Request, response: Response): Promise<Response | void> {
+  async download(request: Request, response: Response): Promise<void> {
     const { id } = request.params;
     const { id: userId, role } = request.user;
 
@@ -132,30 +116,18 @@ export class FilesController {
     const file = await filesRepository.findById(Number(id));
 
     if (!file) {
-      return response.status(404).json({
-        status: 'error',
-        message: 'File not found'
-      });
+      throw new AppError('Arquivo não encontrado', 404);
     }
 
-    const tasksRepository = container.resolve<ITasksRepository>('TasksRepository');
-    const task = await tasksRepository.findById(file.taskId);
-
-    // Check permission
-    if (role !== 'ADMIN' && task?.assigneeId !== userId) {
-      return response.status(403).json({
-        status: 'error',
-        message: 'You can only download files from your assigned tasks'
-      });
-    }
+    await findAccessibleTask(file.taskId, userId, role);
 
     if (!fs.existsSync(file.path)) {
-      return response.status(404).json({
-        status: 'error',
-        message: 'Physical file not found'
-      });
+      // Free hosting: the disk is wiped on every deploy and restart
+      throw new AppError('O arquivo não está mais no servidor', 404);
     }
 
+    // Always as an attachment, never rendered by the browser
+    response.setHeader('X-Content-Type-Options', 'nosniff');
     response.download(file.path, file.name);
   }
 }

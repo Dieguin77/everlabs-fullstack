@@ -15,6 +15,9 @@ export class PrismaTasksRepository implements ITasksRepository {
         status: 'TODO',
         ...(data.startDate && { startDate: data.startDate }),
         ...(data.endDate && { endDate: data.endDate }),
+      },
+      include: {
+        assignee: { select: { id: true, name: true, email: true } }
       }
     });
   }

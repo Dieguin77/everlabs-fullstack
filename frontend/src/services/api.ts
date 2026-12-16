@@ -21,6 +21,16 @@ export class ApiError extends Error {
   }
 }
 
+let onUnauthorized: () => void = () => undefined;
+
+/** Called when the server rejects the stored session in the middle of its use. */
+export function setUnauthorizedHandler(handler: () => void): void {
+  onUnauthorized = handler;
+}
+
+// These answer 401 for reasons of their own, or are handled by whoever calls them.
+const HANDLES_OWN_401 = ['/users/authenticate', '/users/password', '/users/me'];
+
 // A sleeping free-tier backend shows up as a network error, a timeout or a 502/503/504.
 function isTransientError(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 0 || [408, 502, 503, 504].includes(error.status));
@@ -42,8 +52,11 @@ export function warmUpBackend(): void {
 async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
   const token = localStorage.getItem('token');
   
+  // For uploads the browser sets the multipart Content-Type (with its boundary) itself
+  const isFormData = options.body instanceof FormData;
+
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
+    ...(!isFormData && { 'Content-Type': 'application/json' }),
     ...options.headers,
   };
 
@@ -61,7 +74,7 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
       response = await fetch(`${API_URL}${endpoint}`, {
         method: options.method || 'GET',
         headers,
-        body: options.body ? JSON.stringify(options.body) : undefined,
+        body: isFormData ? (options.body as FormData) : options.body ? JSON.stringify(options.body) : undefined,
         signal: controller.signal,
       });
     } catch {
@@ -76,8 +89,18 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     }
 
     if (!response.ok) {
+      // Only if the rejected token is still the stored one (a newer login must survive)
+      if (
+        response.status === 401 &&
+        token &&
+        localStorage.getItem('token') === token &&
+        !HANDLES_OWN_401.includes(endpoint)
+      ) {
+        onUnauthorized();
+      }
+
       throw new ApiError(
-        data?.message || (response.status >= 500 ? 'Servidor indisponível no momento.' : 'Something went wrong'),
+        data?.message || (response.status >= 500 ? 'Servidor indisponível no momento.' : 'Algo deu errado.'),
         response.status,
       );
     }
@@ -113,8 +136,12 @@ export const authApi = {
       body: { name, email, password, role },
     }),
 
-  getProfile: () =>
-    request<{ data: User }>('/users/me'),
+  // Same retry as the login: a reload must survive a sleeping backend without losing the session
+  getProfile: (options: { onWaking?: () => void } = {}) =>
+    retryWhileWakingUp(
+      (timeoutMs) => request<{ data: User }>('/users/me', { timeoutMs }),
+      { onWaking: options.onWaking, isRetryable: isTransientError },
+    ),
 
   changePassword: (currentPassword: string, newPassword: string) =>
     request<{ status: string; message: string }>('/users/password', {
@@ -188,6 +215,44 @@ export const tagsApi = {
       method: 'POST',
       body: { name },
     }),
+
+  listByTask: (taskId: number) =>
+    request<{ data: Tag[] }>(`/tags/tasks/${taskId}`),
+
+  addToTask: (taskId: number, tagId: number) =>
+    request<{ message: string }>(`/tags/tasks/${taskId}/tags/${tagId}`, { method: 'POST' }),
+
+  removeFromTask: (taskId: number, tagId: number) =>
+    request<{ message: string }>(`/tags/tasks/${taskId}/tags/${tagId}`, { method: 'DELETE' }),
+};
+
+// Files API
+export const filesApi = {
+  listByTask: (taskId: number) =>
+    request<{ data: Attachment[] }>(`/files/tasks/${taskId}`),
+
+  upload: (taskId: number, file: File) => {
+    const body = new FormData();
+    body.append('file', file);
+    return request<{ data: Attachment }>(`/files/tasks/${taskId}`, { method: 'POST', body });
+  },
+
+  // The download route needs the token, so a plain link would not work
+  download: async (id: number): Promise<Blob> => {
+    const response = await fetch(`${API_URL}/files/${id}/download`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+    }).catch(() => null);
+
+    if (!response?.ok) {
+      const data = await response?.json().catch(() => null);
+      throw new ApiError(data?.message || 'Não foi possível baixar o arquivo.', response?.status ?? 0);
+    }
+
+    return response.blob();
+  },
+
+  delete: (id: number) =>
+    request<{ message: string }>(`/files/${id}`, { method: 'DELETE' }),
 };
 
 // Types
@@ -249,4 +314,12 @@ export interface Comment {
 export interface Tag {
   id: number;
   name: string;
+}
+
+export interface Attachment {
+  id: number;
+  name: string;
+  taskId: number;
+  userId: number;
+  createdAt: string;
 }

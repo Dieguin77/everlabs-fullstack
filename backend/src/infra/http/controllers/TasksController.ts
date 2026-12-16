@@ -137,14 +137,15 @@ export class TasksController {
             tag: true
           }
         },
-        files: true
+        // filePath stays on the server
+        files: { select: { id: true, fileName: true, uploadedAt: true, uploaderId: true } }
       }
     });
 
     if (!task) {
       return response.status(404).json({
         status: 'error',
-        message: 'Task not found'
+        message: 'Tarefa não encontrada'
       });
     }
 
@@ -152,7 +153,7 @@ export class TasksController {
     if (role !== 'ADMIN' && task.assigneeId !== userId) {
       return response.status(403).json({
         status: 'error',
-        message: 'You can only view your own tasks'
+        message: 'Você só pode ver as suas tarefas'
       });
     }
 
@@ -169,7 +170,7 @@ export class TasksController {
     if (role !== 'ADMIN') {
       return response.status(403).json({
         status: 'error',
-        message: 'Only administrators can delete tasks'
+        message: 'Apenas administradores podem excluir tarefas'
       });
     }
 
@@ -180,7 +181,7 @@ export class TasksController {
     if (!task) {
       return response.status(404).json({
         status: 'error',
-        message: 'Task not found'
+        message: 'Tarefa não encontrada'
       });
     }
 
@@ -190,7 +191,7 @@ export class TasksController {
 
     return response.json({
       status: 'success',
-      message: 'Task deleted successfully'
+      message: 'Tarefa excluída'
     });
   }
 
@@ -206,14 +207,14 @@ export class TasksController {
     if (!task) {
       return response.status(404).json({
         status: 'error',
-        message: 'Task not found'
+        message: 'Tarefa não encontrada'
       });
     }
 
     if (role !== 'ADMIN' && task.assigneeId !== userId) {
       return response.status(403).json({
         status: 'error',
-        message: 'You can only update status of your own tasks'
+        message: 'Você só pode mover as suas tarefas'
       });
     }
 
