@@ -21,6 +21,16 @@ export class ApiError extends Error {
   }
 }
 
+let onUnauthorized: () => void = () => undefined;
+
+/** Called when the server rejects the stored session in the middle of its use. */
+export function setUnauthorizedHandler(handler: () => void): void {
+  onUnauthorized = handler;
+}
+
+// These answer 401 for reasons of their own, or are handled by whoever calls them.
+const HANDLES_OWN_401 = ['/users/authenticate', '/users/password', '/users/me'];
+
 // A sleeping free-tier backend shows up as a network error, a timeout or a 502/503/504.
 function isTransientError(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 0 || [408, 502, 503, 504].includes(error.status));
@@ -76,8 +86,18 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     }
 
     if (!response.ok) {
+      // Only if the rejected token is still the stored one (a newer login must survive)
+      if (
+        response.status === 401 &&
+        token &&
+        localStorage.getItem('token') === token &&
+        !HANDLES_OWN_401.includes(endpoint)
+      ) {
+        onUnauthorized();
+      }
+
       throw new ApiError(
-        data?.message || (response.status >= 500 ? 'Servidor indisponível no momento.' : 'Something went wrong'),
+        data?.message || (response.status >= 500 ? 'Servidor indisponível no momento.' : 'Algo deu errado.'),
         response.status,
       );
     }
@@ -113,8 +133,12 @@ export const authApi = {
       body: { name, email, password, role },
     }),
 
-  getProfile: () =>
-    request<{ data: User }>('/users/me'),
+  // Same retry as the login: a reload must survive a sleeping backend without losing the session
+  getProfile: (options: { onWaking?: () => void } = {}) =>
+    retryWhileWakingUp(
+      (timeoutMs) => request<{ data: User }>('/users/me', { timeoutMs }),
+      { onWaking: options.onWaking, isRetryable: isTransientError },
+    ),
 
   changePassword: (currentPassword: string, newPassword: string) =>
     request<{ status: string; message: string }>('/users/password', {
@@ -250,3 +274,4 @@ export interface Tag {
   id: number;
   name: string;
 }
+

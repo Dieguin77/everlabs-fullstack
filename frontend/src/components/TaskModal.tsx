@@ -83,7 +83,7 @@ const TaskModal: React.FC<TaskModalProps> = ({ task, onClose, onDelete }) => {
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2>{task.name}</h2>
-          <button className="close-button" onClick={onClose}>×</button>
+          <button className="close-button" onClick={onClose} aria-label="Fechar">×</button>
         </div>
 
         <div className="modal-body">
@@ -141,6 +141,7 @@ const TaskModal: React.FC<TaskModalProps> = ({ task, onClose, onDelete }) => {
                   value={newComment}
                   onChange={(e) => setNewComment(e.target.value)}
                   placeholder="Adicionar comentário..."
+                  aria-label="Novo comentário"
                   rows={3}
                 />
                 <button type="submit" disabled={!newComment.trim()}>
