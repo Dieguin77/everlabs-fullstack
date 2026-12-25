@@ -53,7 +53,7 @@ describe('CreateTaskUseCase', () => {
     };
 
     await expect(createTaskUseCase.execute(taskData)).rejects.toThrow(
-      'Priority must be between 0 and 10'
+      'A prioridade deve ficar entre 0 e 10'
     );
     expect(mockTasksRepository.create).not.toHaveBeenCalled();
   });
@@ -65,7 +65,7 @@ describe('CreateTaskUseCase', () => {
     };
 
     await expect(createTaskUseCase.execute(taskData)).rejects.toThrow(
-      'Priority must be between 0 and 10'
+      'A prioridade deve ficar entre 0 e 10'
     );
     expect(mockTasksRepository.create).not.toHaveBeenCalled();
   });
@@ -79,7 +79,7 @@ describe('CreateTaskUseCase', () => {
     };
 
     await expect(createTaskUseCase.execute(taskData)).rejects.toThrow(
-      'End date cannot be before start date'
+      'A data de fim não pode ser anterior à de início'
     );
     expect(mockTasksRepository.create).not.toHaveBeenCalled();
   });

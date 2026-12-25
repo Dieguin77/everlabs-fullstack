@@ -1,6 +1,7 @@
 import { IUser } from '@/domain/entities/interfaces.js';
 import { IUsersRepository } from '@/domain/repositories/IUsersRepository.js';
 import { AppError } from '@/shared/errors/AppError.js';
+import { getJwtSecret } from '@/shared/jwtSecret.js';
 import { compare } from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { inject, injectable } from 'tsyringe';
@@ -40,10 +41,9 @@ export class AuthenticateUserUseCase {
       role: user.role,
     };
 
-    const jwtSecret = process.env.JWT_SECRET ?? 'default';
     const expiresIn = process.env.JWT_EXPIRES_IN ?? '1d';
 
-    const token = jwt.sign(payload, jwtSecret, {
+    const token = jwt.sign(payload, getJwtSecret(), {
       subject: String(user.id),
       expiresIn,
     });

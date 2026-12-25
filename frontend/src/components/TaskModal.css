@@ -256,3 +256,143 @@
 .delete-task-button:hover {
   background: rgba(239, 68, 68, 0.26);
 }
+
+/* Etiquetas e anexos */
+.modal-section {
+  margin-bottom: 24px;
+}
+
+.modal-section h3 {
+  margin: 0 0 12px 0;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.section-hint {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.section-error {
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--danger-text);
+  background: var(--danger-soft);
+  border: 1px solid var(--danger-line);
+}
+
+.tag-list,
+.tag-actions,
+.tag-actions form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tag-actions {
+  margin-top: 10px;
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tag-chip button {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.tag-actions select,
+.tag-actions input {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-0);
+  color: var(--text);
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.tag-actions form button,
+.file-upload {
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-3);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tag-actions form button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.file-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.file-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--bg-3);
+  border: 1px solid var(--line);
+}
+
+.file-list .delete-comment {
+  margin-top: 0;
+}
+
+.file-name {
+  background: none;
+  border: none;
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 14px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+/* O input fica invisível mas continua alcançável pelo teclado */
+.file-upload {
+  display: inline-block;
+  position: relative;
+  margin-bottom: 8px;
+}
+
+.file-upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.file-upload:hover,
+.file-upload:focus-within,
+.tag-actions form button:hover:not(:disabled) {
+  border-color: var(--accent);
+}

@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useSelector } from 'react-redux';
 import { RootState } from '../store/store';
 import { Task, commentsApi, Comment } from '../services/api';
+import TaskTags from './TaskTags';
+import TaskFiles from './TaskFiles';
 import './TaskModal.css';
 
 interface TaskModalProps {
@@ -18,6 +20,7 @@ const TaskModal: React.FC<TaskModalProps> = ({ task, onClose, onDelete }) => {
 
   const canDelete = user?.role === 'ADMIN';
   const canComment = user?.role === 'ADMIN' || task.assigneeId === user?.id;
+  const isAdmin = user?.role === 'ADMIN';
 
   // useCallback keeps the same behavior as before (the effect only re-runs when task.id
   // changes) while declaring the dependency honestly, as react-hooks/exhaustive-deps asks.
@@ -83,7 +86,7 @@ const TaskModal: React.FC<TaskModalProps> = ({ task, onClose, onDelete }) => {
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2>{task.name}</h2>
-          <button className="close-button" onClick={onClose}>×</button>
+          <button className="close-button" onClick={onClose} aria-label="Fechar">×</button>
         </div>
 
         <div className="modal-body">
@@ -132,6 +135,10 @@ const TaskModal: React.FC<TaskModalProps> = ({ task, onClose, onDelete }) => {
             </div>
           )}
 
+          <TaskTags taskId={task.id} canEdit={canComment} isAdmin={isAdmin} />
+
+          <TaskFiles taskId={task.id} canUpload={canComment} userId={user?.id} isAdmin={isAdmin} />
+
           <div className="comments-section">
             <h3>💬 Comentários/Ocorrências</h3>
             
@@ -141,6 +148,7 @@ const TaskModal: React.FC<TaskModalProps> = ({ task, onClose, onDelete }) => {
                   value={newComment}
                   onChange={(e) => setNewComment(e.target.value)}
                   placeholder="Adicionar comentário..."
+                  aria-label="Novo comentário"
                   rows={3}
                 />
                 <button type="submit" disabled={!newComment.trim()}>

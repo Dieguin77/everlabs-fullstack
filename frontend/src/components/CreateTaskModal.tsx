@@ -50,14 +50,16 @@ const CreateTaskModal: React.FC<CreateTaskModalProps> = ({ onClose }) => {
         name: formData.name,
         description: formData.description || undefined,
         priority: Number(formData.priority),
-        startDate: formData.startDate || undefined,
-        endDate: formData.endDate || undefined,
+        // datetime-local has no time zone: convert here, in the visitor's own zone
+        startDate: formData.startDate ? new Date(formData.startDate).toISOString() : undefined,
+        endDate: formData.endDate ? new Date(formData.endDate).toISOString() : undefined,
         assigneeId: formData.assigneeId ? Number(formData.assigneeId) : undefined,
       })).unwrap();
       
       onClose();
     } catch (error) {
-      alert('Erro ao criar tarefa: ' + (error as Error).message);
+      // unwrap() throws the rejected value itself, which is the message string
+      alert('Erro ao criar tarefa: ' + (typeof error === 'string' ? error : (error as Error).message));
     } finally {
       setIsLoading(false);
     }
@@ -68,7 +70,7 @@ const CreateTaskModal: React.FC<CreateTaskModalProps> = ({ onClose }) => {
       <div className="create-modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2>📋 Nova Tarefa</h2>
-          <button className="close-button" onClick={onClose}>×</button>
+          <button className="close-button" onClick={onClose} aria-label="Fechar">×</button>
         </div>
 
         <form onSubmit={handleSubmit} className="create-task-form">

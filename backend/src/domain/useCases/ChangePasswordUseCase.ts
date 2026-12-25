@@ -2,6 +2,7 @@ import { inject, injectable } from 'tsyringe';
 import { IUsersRepository } from '@/domain/repositories/IUsersRepository.js';
 import { IHashProvider } from '@/domain/providers/IHashProvider.js';
 import { AppError } from '@/shared/errors/AppError.js';
+import { isDemoAccount } from '@/shared/demoAccount.js';
 
 interface IChangePasswordDTO {
   userId: number;
@@ -25,13 +26,18 @@ export class ChangePasswordUseCase {
       throw new AppError('Usuário não encontrado', 404);
     }
 
+    if (isDemoAccount(user.email)) {
+      throw new AppError('A senha da conta de demonstração não pode ser alterada.', 403);
+    }
+
     const passwordMatches = await this.hashProvider.compareHash(
       currentPassword,
       user.password
     );
 
+    // 400 and not 401: the session is fine, only the typed password is wrong.
     if (!passwordMatches) {
-      throw new AppError('Senha atual incorreta', 401);
+      throw new AppError('Senha atual incorreta', 400);
     }
 
     if (newPassword.length < 6) {

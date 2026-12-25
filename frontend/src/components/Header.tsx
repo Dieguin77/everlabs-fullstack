@@ -17,7 +17,7 @@ const Header: React.FC = () => {
   return (
     <header className="header">
       <div className="header-left">
-        <h1> Task Manager</h1>
+        <h1>Task Manager</h1>
         <span className="header-subtitle">Kanban Board</span>
       </div>
       
@@ -30,7 +30,12 @@ const Header: React.FC = () => {
                 {user.role === 'ADMIN' ? '👑 Admin' : '👤 User'}
               </span>
             </div>
-            <button onClick={() => setIsPasswordModalOpen(true)} className="change-password-button">
+            <button
+              onClick={() => setIsPasswordModalOpen(true)}
+              className="change-password-button"
+              aria-label="Alterar senha"
+              title="Alterar senha"
+            >
               🔐
             </button>
             <button onClick={handleLogout} className="logout-button">
