@@ -75,10 +75,10 @@ const TaskModal: React.FC<TaskModalProps> = ({ task, onClose, onDelete }) => {
   };
 
   const statusLabels: Record<string, string> = {
-    TODO: '📋 A Fazer',
-    IN_PROGRESS: '🔄 Em Progresso',
-    REVIEW: '👀 Em Revisão',
-    DONE: '✅ Concluído',
+    TODO: 'A Fazer',
+    IN_PROGRESS: 'Em Progresso',
+    REVIEW: 'Em Revisão',
+    DONE: 'Concluído',
   };
 
   return (
@@ -130,7 +130,7 @@ const TaskModal: React.FC<TaskModalProps> = ({ task, onClose, onDelete }) => {
 
           {task.description && (
             <div className="task-description-section">
-              <h3>📝 Descrição</h3>
+              <h3>Descrição</h3>
               <p>{task.description}</p>
             </div>
           )}
@@ -140,7 +140,7 @@ const TaskModal: React.FC<TaskModalProps> = ({ task, onClose, onDelete }) => {
           <TaskFiles taskId={task.id} canUpload={canComment} userId={user?.id} isAdmin={isAdmin} />
 
           <div className="comments-section">
-            <h3>💬 Comentários/Ocorrências</h3>
+            <h3>Comentários/Ocorrências</h3>
             
             {canComment && (
               <form onSubmit={handleAddComment} className="comment-form">
@@ -167,7 +167,7 @@ const TaskModal: React.FC<TaskModalProps> = ({ task, onClose, onDelete }) => {
                   <div key={comment.id} className="comment-item">
                     <div className="comment-header">
                       <span className="comment-author">
-                        👤 {comment.user?.name || 'Usuário'}
+                        {comment.user?.name || 'Usuário'}
                       </span>
                       <span className="comment-date">
                         {formatDate(comment.createdAt)}
@@ -195,7 +195,7 @@ const TaskModal: React.FC<TaskModalProps> = ({ task, onClose, onDelete }) => {
               className="delete-task-button"
               onClick={() => onDelete(task.id)}
             >
-              🗑️ Excluir Tarefa
+              Excluir Tarefa
             </button>
           </div>
         )}

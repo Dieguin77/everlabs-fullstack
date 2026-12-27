@@ -82,7 +82,7 @@ const TaskFiles: React.FC<TaskFilesProps> = ({ taskId, canUpload, userId, isAdmi
 
   return (
     <div className="modal-section">
-      <h3>📎 Anexos</h3>
+      <h3>Anexos</h3>
 
       {error && <p className="section-error" role="alert">{error}</p>}
 

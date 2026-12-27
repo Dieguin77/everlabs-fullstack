@@ -60,7 +60,7 @@ const TaskTags: React.FC<TaskTagsProps> = ({ taskId, canEdit, isAdmin }) => {
 
   return (
     <div className="modal-section">
-      <h3>🏷️ Etiquetas</h3>
+      <h3>Etiquetas</h3>
 
       {error && <p className="section-error" role="alert">{error}</p>}
 
