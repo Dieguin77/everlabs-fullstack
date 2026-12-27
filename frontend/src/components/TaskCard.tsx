@@ -1,6 +1,7 @@
 import React from 'react';
 import { Task } from '../services/api';
 import './TaskCard.css';
+import Icon from './Icon';
 
 interface TaskCardProps {
   task: Task;
@@ -66,13 +67,13 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onDragStart, onClick }) => {
       <div className="task-meta">
         {task.assignee && (
           <span className="task-assignee">
-            👤 {task.assignee.name}
+            <Icon name="user" /> {task.assignee.name}
           </span>
         )}
         
         {task.endDate && (
           <span className={`task-due-date ${isOverdue() ? 'overdue' : ''}`}>
-            📅 {formatDate(task.endDate)}
+            <Icon name="calendar" /> {formatDate(task.endDate)}
           </span>
         )}
       </div>
@@ -80,13 +81,13 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onDragStart, onClick }) => {
       {task._count && (
         <div className="task-counters">
           {task._count.comments > 0 && (
-            <span className="counter">💬 {task._count.comments}</span>
+            <span className="counter"><Icon name="comment" /> {task._count.comments}</span>
           )}
           {task._count.files > 0 && (
-            <span className="counter">📎 {task._count.files}</span>
+            <span className="counter"><Icon name="file" /> {task._count.files}</span>
           )}
           {task._count.tags > 0 && (
-            <span className="counter">🏷️ {task._count.tags}</span>
+            <span className="counter"><Icon name="tag" /> {task._count.tags}</span>
           )}
         </div>
       )}

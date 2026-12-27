@@ -9,10 +9,10 @@ import CreateTaskModal from './CreateTaskModal';
 import './KanbanBoard.css';
 
 const COLUMNS: { status: TaskStatus; title: string; color: string }[] = [
-  { status: 'TODO', title: '📋 A Fazer', color: '#262b33' },
-  { status: 'IN_PROGRESS', title: '🔄 Em Progresso', color: '#3a3112' },
-  { status: 'REVIEW', title: '👀 Em Revisão', color: '#1c3246' },
-  { status: 'DONE', title: '✅ Concluído', color: '#17382a' },
+  { status: 'TODO', title: 'A Fazer', color: '#262b33' },
+  { status: 'IN_PROGRESS', title: 'Em Progresso', color: '#3a3112' },
+  { status: 'REVIEW', title: 'Em Revisão', color: '#1c3246' },
+  { status: 'DONE', title: 'Concluído', color: '#17382a' },
 ];
 
 const KanbanBoard: React.FC = () => {

@@ -27,7 +27,7 @@ const Header: React.FC = () => {
             <div className="user-info">
               <span className="user-name">{user.name}</span>
               <span className={`user-role ${user.role.toLowerCase()}`}>
-                {user.role === 'ADMIN' ? '👑 Admin' : '👤 User'}
+                {user.role === 'ADMIN' ? 'Admin' : 'User'}
               </span>
             </div>
             <button
@@ -36,7 +36,7 @@ const Header: React.FC = () => {
               aria-label="Alterar senha"
               title="Alterar senha"
             >
-              🔐
+              Senha
             </button>
             <button onClick={handleLogout} className="logout-button">
               Sair

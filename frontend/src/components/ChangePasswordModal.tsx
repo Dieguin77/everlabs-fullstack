@@ -70,7 +70,7 @@ const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ isOpen, onClo
     <div className="modal-overlay" onClick={handleClose}>
       <div className="change-password-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h2>🔐 Alterar Senha</h2>
+          <h2>Alterar Senha</h2>
           <button className="close-button" onClick={handleClose} aria-label="Fechar">×</button>
         </div>
 

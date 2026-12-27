@@ -93,3 +93,7 @@
   font-size: 11px;
   color: var(--text-dim);
 }
+
+.icon {
+  vertical-align: -0.125em;
+}

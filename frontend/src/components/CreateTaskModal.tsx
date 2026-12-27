@@ -69,7 +69,7 @@ const CreateTaskModal: React.FC<CreateTaskModalProps> = ({ onClose }) => {
     <div className="modal-overlay" onClick={onClose}>
       <div className="create-modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h2>📋 Nova Tarefa</h2>
+          <h2>Nova Tarefa</h2>
           <button className="close-button" onClick={onClose} aria-label="Fechar">×</button>
         </div>
 
